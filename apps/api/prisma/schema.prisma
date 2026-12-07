@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Workspace {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  name        String
+  createdAt   DateTime     @default(now())
+  collections Collection[]
+  webhooks    Webhook[]
+}
+
+model Collection {
+  id                String         @id @default(cuid())
+  workspaceId       String
+  slug              String
+  baseV1SchemaJsonb Json
+  createdAt         DateTime       @default(now())
+  workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pipelines         LensPipeline[]
+  entries           Entry[]
+
+  @@unique([workspaceId, slug])
+}
+
+model LensPipeline {
+  id           String     @id @default(cuid())
+  collectionId String
+  versionTag   String
+  stepsJsonb   Json
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+}
+
+model Entry {
+  id           String     @id @default(cuid())
+  collectionId String
+  branchName   String     @default("main")
+  dataV2Jsonb  Json
+  updatedAt    DateTime   @updatedAt
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+}
+
+model Webhook {
+  id          String    @id @default(cuid())
+  workspaceId String
+  targetUrl   String
+  eventType   String
+  secretHash  String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
