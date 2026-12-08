@@ -4,7 +4,7 @@ import {
   type BenchmarkReport,
   type VerificationReport,
 } from "@lens-cms/core";
-import { Activity, CheckCircle2, Play, ShieldAlert, X } from "lucide-react";
+import { Activity, Play, X } from "lucide-react";
 import { useState } from "react";
 import { useWorkspaceStore } from "../store/workspace-store.js";
 
@@ -27,40 +27,102 @@ export function FormalLawsDrawer({ onClose }: FormalLawsDrawerProps) {
     setBenchReport(runScalingBenchmark(steps, 10000));
   };
 
+  const getPutStatus = !lawReport
+    ? "PENDING"
+    : lawReport.passed || lawReport.violatedLaw !== "GetPut"
+      ? "PASS"
+      : "FAIL";
+  const putGetStatus = !lawReport
+    ? "PENDING"
+    : lawReport.passed || lawReport.violatedLaw !== "PutGet"
+      ? "PASS"
+      : "FAIL";
+  const avgLatency = benchReport?.results[0]?.patchLatencyUs ?? null;
+
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-950 shadow-2xl">
-      <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
-        <h3 className="text-sm font-semibold text-slate-100">Engineering & Formal Laws</h3>
-        <button type="button" onClick={onClose} aria-label="Close formal laws drawer" className="text-slate-400 hover:text-slate-200">
+    <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-[#d5dbdb] bg-white">
+      <div className="flex h-10 items-center justify-between border-b border-[#d5dbdb] bg-[#232f3e] px-3 text-white">
+        <h3 className="text-[13px] font-semibold">Formal Laws & Scaling Profiler</h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close formal laws drawer"
+          className="rounded-[2px] p-1 text-[#d5dbdb] hover:bg-[#2b394a] hover:text-white"
+        >
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="flex-1 space-y-6 overflow-auto p-5">
-        <section className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h4 className="text-sm font-semibold text-slate-200">Lens Law Property-Based Verifier</h4>
-              <p className="text-xs text-slate-400">Runs 500 fast-check fuzz tests for GetPut & PutGet laws</p>
-            </div>
-            <button
-              type="button"
-              onClick={handleVerify}
-              className="inline-flex items-center gap-1.5 rounded bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+
+      <div className="flex-1 space-y-3 overflow-auto bg-[#f2f3f3] p-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="cs-panel p-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5f6b7a]">GetPut Law</div>
+            <div
+              className={`mt-1 font-mono text-[18px] font-semibold ${
+                getPutStatus === "PASS"
+                  ? "text-[#037f0c]"
+                  : getPutStatus === "FAIL"
+                    ? "text-[#d91515]"
+                    : "text-[#5f6b7a]"
+              }`}
             >
-              <Play className="h-3.5 w-3.5" /> Run 500 Fuzz Tests
+              {getPutStatus}
+            </div>
+          </div>
+          <div className="cs-panel p-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5f6b7a]">PutGet Law</div>
+            <div
+              className={`mt-1 font-mono text-[18px] font-semibold ${
+                putGetStatus === "PASS"
+                  ? "text-[#037f0c]"
+                  : putGetStatus === "FAIL"
+                    ? "text-[#d91515]"
+                    : "text-[#5f6b7a]"
+              }`}
+            >
+              {putGetStatus}
+            </div>
+          </div>
+          <div className="cs-panel p-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5f6b7a]">Fuzz Runs</div>
+            <div className="mt-1 font-mono text-[18px] font-semibold text-[#16191f]">
+              {lawReport ? lawReport.runs : "—"}
+            </div>
+          </div>
+          <div className="cs-panel p-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5f6b7a]">Avg Latency</div>
+            <div className="mt-1 font-mono text-[18px] font-semibold text-[#0972d3]">
+              {avgLatency !== null ? `${avgLatency} µs/op` : "—"}
+            </div>
+          </div>
+        </div>
+
+        <section className="cs-panel">
+          <div className="cs-subheader flex items-center justify-between gap-2">
+            <div>
+              <h4 className="text-[13px] font-semibold text-[#16191f]">Lens Law Property-Based Verifier</h4>
+              <p className="text-[11px] text-[#5f6b7a]">Runs 500 fast-check fuzz tests for GetPut & PutGet laws</p>
+            </div>
+            <button type="button" onClick={handleVerify} className="cs-btn-primary h-7">
+              <Play className="h-3.5 w-3.5" /> Run 500-Case Verifier
             </button>
           </div>
           {lawReport ? (
-            <div className="rounded border border-slate-800 bg-slate-950 p-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className={`inline-flex items-center gap-1.5 font-semibold ${lawReport.passed ? "text-emerald-400" : "text-rose-400"}`}>
-                  {lawReport.passed ? <CheckCircle2 className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
-                  {lawReport.passed ? "PASSED (GetPut & PutGet)" : `FAILED (${lawReport.violatedLaw})`}
-                </span>
-                <span className="font-mono text-slate-400">{lawReport.runs} runs · {lawReport.durationMs} ms</span>
+            <div className="space-y-2 p-3">
+              <div
+                className={`border-l-4 px-3 py-2 text-[12px] ${
+                  lawReport.passed
+                    ? "border-[#037f0c] bg-[#f2f8f0] text-[#037f0c]"
+                    : "border-[#d91515] bg-[#fdf3f1] text-[#d91515]"
+                }`}
+              >
+                <div className="flex items-center justify-between font-mono font-semibold">
+                  <span>{lawReport.passed ? "PASS: GetPut & PutGet satisfied" : `FAIL: ${lawReport.violatedLaw} violated`}</span>
+                  <span>{lawReport.runs} runs · {lawReport.durationMs} ms</span>
+                </div>
               </div>
               {lawReport.counterexample ? (
-                <pre className="mt-2 max-h-44 overflow-auto rounded bg-slate-900 p-2 font-mono text-[11px] text-rose-300">
+                <pre className="max-h-44 overflow-auto rounded-[2px] border border-[#2d333b] bg-[#1e2127] p-2.5 font-mono text-[12px] text-[#f5b3a8]">
                   {JSON.stringify(lawReport.counterexample, null, 2)}
                 </pre>
               ) : null}
@@ -68,37 +130,33 @@ export function FormalLawsDrawer({ onClose }: FormalLawsDrawerProps) {
           ) : null}
         </section>
 
-        <section className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/50 p-4">
-          <div className="flex items-center justify-between">
+        <section className="cs-panel">
+          <div className="cs-subheader flex items-center justify-between gap-2">
             <div>
-              <h4 className="text-sm font-semibold text-slate-200">Pipeline Scaling Profiler</h4>
-              <p className="text-xs text-slate-400">Measures patch latency (µs) & throughput (docs/sec) up to 10,000 docs</p>
+              <h4 className="text-[13px] font-semibold text-[#16191f]">Pipeline Scaling Profiler</h4>
+              <p className="text-[11px] text-[#5f6b7a]">Measures patch latency (µs) & throughput (docs/sec) up to 10,000 docs</p>
             </div>
-            <button
-              type="button"
-              onClick={handleBenchmark}
-              className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500"
-            >
-              <Activity className="h-3.5 w-3.5" /> Run Benchmark
+            <button type="button" onClick={handleBenchmark} className="cs-btn-secondary h-7">
+              <Activity className="h-3.5 w-3.5 text-[#0972d3]" /> Run Benchmark
             </button>
           </div>
           {benchReport ? (
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
+            <table className="w-full border-collapse text-left font-mono text-[12px]">
+              <thead className="border-b border-[#eaeded] bg-[#fafafa] text-[11px] font-semibold uppercase tracking-wider text-[#5f6b7a]">
                 <tr>
-                  <th className="py-1.5">Depth</th>
-                  <th className="py-1.5">Patch Latency</th>
-                  <th className="py-1.5">Throughput</th>
-                  <th className="py-1.5">Total</th>
+                  <th className="px-3 py-1.5">Depth</th>
+                  <th className="px-3 py-1.5">Latency (µs)</th>
+                  <th className="px-3 py-1.5">Throughput (docs/sec)</th>
+                  <th className="px-3 py-1.5 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-200">
+              <tbody className="divide-y divide-[#eaeded] text-[#16191f]">
                 {benchReport.results.map((r) => (
-                  <tr key={r.depth}>
-                    <td className="py-1.5">{r.depth} steps</td>
-                    <td className="py-1.5 text-indigo-300">{r.patchLatencyUs} µs/op</td>
-                    <td className="py-1.5 text-emerald-300">{r.docsPerSec.toLocaleString()} docs/s</td>
-                    <td className="py-1.5 text-slate-400">{r.totalMs} ms</td>
+                  <tr key={r.depth} className="hover:bg-[#fafafa]">
+                    <td className="px-3 py-1.5">{r.depth} steps</td>
+                    <td className="px-3 py-1.5 text-[#0972d3]">{r.patchLatencyUs} µs/op</td>
+                    <td className="px-3 py-1.5 text-[#037f0c]">{r.docsPerSec.toLocaleString()} docs/s</td>
+                    <td className="px-3 py-1.5 text-right text-[#5f6b7a]">{r.totalMs} ms</td>
                   </tr>
                 ))}
               </tbody>

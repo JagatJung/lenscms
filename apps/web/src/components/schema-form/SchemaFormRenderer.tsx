@@ -29,12 +29,23 @@ export function SchemaFieldNode(props: FieldProps) {
 export interface SchemaFormRendererProps {
   version: "v1" | "v2";
   schema: JSONSchema7;
+  v2OnlyPointers?: ReadonlySet<string>;
 }
 
-export function SchemaFormRenderer({ version, schema }: SchemaFormRendererProps) {
+export function SchemaFormRenderer({
+  version,
+  schema,
+  v2OnlyPointers,
+}: SchemaFormRendererProps) {
   return (
-    <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-3">
-      <SchemaFieldNode version={version} pointer="" name="root" schema={schema} />
+    <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-2.5">
+      <SchemaFieldNode
+        version={version}
+        pointer=""
+        name="root"
+        schema={schema}
+        {...(v2OnlyPointers ? { v2OnlyPointers } : {})}
+      />
     </form>
   );
 }

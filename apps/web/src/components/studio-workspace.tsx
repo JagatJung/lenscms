@@ -6,7 +6,7 @@ import { ModernV2Pane } from "./panes/modern-v2-pane.js";
 export function StudioWorkspace({ pinnedClient = null }: { pinnedClient?: PinnedClientMode }) {
   return (
     <main
-      className={`mx-auto grid max-w-[1600px] grid-cols-1 gap-4 p-5 ${
+      className={`mx-auto grid max-w-[1600px] grid-cols-1 gap-3 p-3 ${
         pinnedClient ? "max-w-3xl" : "lg:grid-cols-3"
       }`}
     >

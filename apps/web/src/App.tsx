@@ -59,7 +59,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-[#f2f3f3] text-[13px] text-[#16191f]">
       <StudioHeader activeDrawer={activeDrawer} onToggleDrawer={toggleDrawer} />
       <StudioWorkspace pinnedClient={pinnedClient} />
       {activeDrawer === "sdk" ? <SdkDrawer onClose={() => setActiveDrawer(null)} /> : null}

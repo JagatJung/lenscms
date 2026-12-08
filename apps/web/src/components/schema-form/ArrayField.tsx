@@ -1,6 +1,7 @@
 import { isJsonArray, type JsonValue } from "@lens-cms/core";
 import { Plus, Trash2 } from "lucide-react";
 import { usePointerUpdater, usePointerValue } from "../../store/selectors.js";
+import { FieldHeader } from "./FieldHeader.js";
 import { SchemaFieldNode } from "./SchemaFormRenderer.js";
 import type { FieldProps } from "./StringField.js";
 
@@ -11,27 +12,31 @@ function defaultForType(type: unknown): JsonValue {
   return "";
 }
 
-export function ArrayField({ version, pointer, name, schema }: FieldProps) {
+export function ArrayField({
+  version,
+  pointer,
+  name,
+  schema,
+  required,
+  v2OnlyPointers,
+}: FieldProps) {
   const value = usePointerValue(version, pointer);
   const update = usePointerUpdater(version);
   const items = isJsonArray(value) ? value : [];
   const itemSchema = schema.items ?? { type: "string" as const };
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-slate-800 bg-slate-900/40 p-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-300">{schema.title ?? name}</span>
-        <button
-          type="button"
-          onClick={() => update(pointer, [...items, defaultForType(itemSchema.type)])}
-          className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-1 text-xs text-slate-200 hover:bg-slate-700"
-        >
-          <Plus className="h-3 w-3" /> Add
-        </button>
-      </div>
-      <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 rounded-[2px] border border-[#d5dbdb] bg-[#fafafa] p-2.5">
+      <FieldHeader
+        label={schema.title ?? name}
+        pointer={pointer}
+        schema={schema}
+        required={required}
+        isV2Only={version === "v2" && v2OnlyPointers?.has(pointer)}
+      />
+      <div className="flex flex-col gap-1.5">
         {items.map((_, idx) => (
-          <div key={idx} className="flex items-end gap-2">
+          <div key={idx} className="flex items-end gap-1.5">
             <div className="flex-1">
               <SchemaFieldNode
                 version={version}
@@ -44,13 +49,20 @@ export function ArrayField({ version, pointer, name, schema }: FieldProps) {
               type="button"
               aria-label={`Remove ${name} item ${idx}`}
               onClick={() => update(pointer, items.filter((__, i) => i !== idx))}
-              className="rounded border border-slate-700 p-1.5 text-slate-400 hover:border-rose-500 hover:text-rose-400"
+              className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-[#7d8998] bg-white text-[#5f6b7a] hover:border-[#d91515] hover:bg-[#fdf3f1] hover:text-[#d91515]"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
         ))}
       </div>
+      <button
+        type="button"
+        onClick={() => update(pointer, [...items, defaultForType(itemSchema.type)])}
+        className="cs-btn-secondary h-7 self-start text-[11px]"
+      >
+        <Plus className="h-3 w-3" /> Add Item
+      </button>
     </div>
   );
 }

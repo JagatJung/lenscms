@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { LensStep } from "@lens-cms/core";
-import { GripVertical, Trash2 } from "lucide-react";
+import { GripVertical, X } from "lucide-react";
 
 interface LensStepCardProps {
   id: string;
@@ -13,21 +13,32 @@ interface LensStepCardProps {
 function describeStep(step: LensStep): string {
   switch (step.kind) {
     case "rename":
-      return `${step.from} → ${step.to}`;
+      return `${step.from}  →  ${step.to}`;
     case "add":
       return `${step.path} = ${JSON.stringify(step.defaultValue)}`;
     case "remove":
       return `${step.path} (fallback: ${JSON.stringify(step.fallbackValue)})`;
     case "plunge":
-      return `${step.field} ↳ ${step.container}`;
+      return `${step.field}  ↳  ${step.container}`;
     case "hoist":
-      return `${step.container} ↱ ${step.field}`;
+      return `${step.container}  ↱  ${step.field}`;
     case "wrap":
-      return `${step.path} → [${step.path}]`;
+      return `${step.path}  →  [${step.path}]`;
     case "unwrap":
-      return `[${step.path}] → ${step.path}`;
+      return `[${step.path}]  →  ${step.path}`;
     case "convert":
       return `${step.path} (${Object.keys(step.forwardMap).length} mappings)`;
+  }
+}
+
+function kindBadgeClass(kind: LensStep["kind"]): string {
+  switch (kind) {
+    case "add":
+      return "border-[#8fd1a6] bg-[#e6f7ed] text-[#037f0c]";
+    case "remove":
+      return "border-[#f5b3a8] bg-[#fdf3f1] text-[#d91515]";
+    default:
+      return "border-[#99cbe8] bg-[#ebf5ff] text-[#0972d3]";
   }
 }
 
@@ -37,35 +48,41 @@ export function LensStepCard({ id, step, index, onRemove }: LensStepCardProps) {
     transform: CSS.Transform.toString(transform),
     transition,
   };
+  const stepNum = String(index + 1).padStart(2, "0");
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center justify-between gap-2 rounded-md border border-slate-700/80 bg-slate-900 px-2.5 py-2 text-xs"
+      className="flex items-center justify-between gap-2 rounded-[2px] border border-[#d5dbdb] bg-[#fafafa] px-2.5 py-2 text-[12px] hover:bg-[#f2f8fd]"
     >
-      <div className="flex items-center gap-2 overflow-hidden">
+      <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
           aria-label={`Reorder step ${index + 1}`}
           {...attributes}
           {...listeners}
-          className="cursor-grab text-slate-500 hover:text-slate-300"
+          className="cursor-grab text-[#7d8998] hover:text-[#16191f]"
         >
           <GripVertical className="h-3.5 w-3.5" />
         </button>
-        <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-300">
+        <span className="font-mono text-[11px] font-semibold text-[#5f6b7a]">{stepNum}</span>
+        <span
+          className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${kindBadgeClass(
+            step.kind
+          )}`}
+        >
           {step.kind}
         </span>
-        <span className="truncate font-mono text-slate-300">{describeStep(step)}</span>
+        <span className="truncate font-mono text-[12px] text-[#16191f]">{describeStep(step)}</span>
       </div>
       <button
         type="button"
         aria-label={`Remove ${step.kind} step`}
         onClick={() => onRemove(index)}
-        className="text-slate-500 hover:text-rose-400"
+        className="rounded-[2px] p-0.5 text-[#5f6b7a] hover:bg-[#fdf3f1] hover:text-[#d91515]"
       >
-        <Trash2 className="h-3.5 w-3.5" />
+        <X className="h-3.5 w-3.5" />
       </button>
     </div>
   );

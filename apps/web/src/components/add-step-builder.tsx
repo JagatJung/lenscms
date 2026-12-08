@@ -51,14 +51,16 @@ export function AddStepBuilder({ onAdd }: AddStepBuilderProps) {
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-slate-800 bg-slate-900/60 p-3">
-      <div className="text-xs font-semibold text-slate-300">Add Lens Step</div>
+    <div className="flex flex-col gap-2 rounded-[2px] border border-[#d5dbdb] bg-[#fafafa] p-2.5">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5f6b7a]">
+        Add Lens Step
+      </div>
       <div className="grid grid-cols-3 gap-1.5">
         <select
           aria-label="Lens Step Kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as StepKind)}
-          className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+          className="cs-select font-mono text-[12px]"
         >
           <option value="rename">rename</option>
           <option value="add">add</option>
@@ -75,7 +77,7 @@ export function AddStepBuilder({ onAdd }: AddStepBuilderProps) {
           value={arg1}
           onChange={(e) => setArg1(e.target.value)}
           placeholder={kind === "hoist" ? "/container" : "/path"}
-          className="rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-xs"
+          className="cs-input font-mono text-[12px]"
         />
         {kind !== "wrap" && kind !== "unwrap" ? (
           <input
@@ -84,16 +86,12 @@ export function AddStepBuilder({ onAdd }: AddStepBuilderProps) {
             value={arg2}
             onChange={(e) => setArg2(e.target.value)}
             placeholder={kind === "add" || kind === "remove" ? "default" : "/target"}
-            className="rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-xs"
+            className="cs-input font-mono text-[12px]"
           />
         ) : null}
       </div>
-      <button
-        type="button"
-        onClick={handleSubmit}
-        className="inline-flex items-center justify-center gap-1 rounded bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
-      >
-        <Plus className="h-3.5 w-3.5" /> Append Step
+      <button type="button" onClick={handleSubmit} className="cs-btn-primary h-8 w-full">
+        <Plus className="h-3.5 w-3.5" /> Add Lens Step
       </button>
     </div>
   );
