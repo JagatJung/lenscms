@@ -20,12 +20,15 @@ export type {
   WrapStep,
 } from "./types.js";
 
+export type { CompiledLens, CompiledStep } from "./compiled-types.js";
+
 export {
   cloneJson,
   deleteAtPointer,
   escapeSegment,
   formatPointer,
   getAtPointer,
+  getAtSegments,
   hasPointer,
   isJsonArray,
   isJsonObject,
@@ -35,12 +38,19 @@ export {
 } from "./json-pointer.js";
 
 export { applyPatch, deepEqual, diffDocs } from "./patch-engine.js";
-export { composeLens, invertLens, invertStep } from "./compiler.js";
-export { transformBackward, transformForward } from "./doc-transformer.js";
+export { compileLens, composeLens, invertLens, invertStep } from "./compiler.js";
+export {
+  transformBackward,
+  transformBackwardCompiled,
+  transformForward,
+  transformForwardCompiled,
+} from "./doc-transformer.js";
 export {
   applyV1PatchToV2,
   translatePatchBackward,
+  translatePatchBackwardCompiled,
   translatePatchForward,
+  translatePatchForwardCompiled,
 } from "./patch-translator.js";
 export { evolveSchema } from "./schema-evolver.js";
 export { generateArtifacts, type GeneratedArtifacts } from "./codegen.js";

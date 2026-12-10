@@ -98,7 +98,7 @@ function collectDiff(
   segs: string[],
   ops: JsonPatchOp[]
 ): void {
-  if (deepEqual(before, after)) return;
+  if (before === after) return;
   if (isJsonObject(before) && isJsonObject(after)) {
     diffObjects(before, after, segs, ops);
     return;
@@ -118,19 +118,22 @@ function diffObjects(
 ): void {
   for (const key of Object.keys(before)) {
     if (!Object.prototype.hasOwnProperty.call(after, key)) {
-      ops.push({ op: "remove", path: formatPointer([...segs, key]) });
+      segs.push(key);
+      ops.push({ op: "remove", path: formatPointer(segs) });
+      segs.pop();
     }
   }
   for (const key of Object.keys(after)) {
-    const nextSegs = [...segs, key];
     const afterVal = after[key];
     if (afterVal === undefined) continue;
+    segs.push(key);
     if (!Object.prototype.hasOwnProperty.call(before, key)) {
-      ops.push({ op: "add", path: formatPointer(nextSegs), value: cloneJson(afterVal) });
+      ops.push({ op: "add", path: formatPointer(segs), value: cloneJson(afterVal) });
     } else {
       const beforeVal = before[key];
-      if (beforeVal !== undefined) collectDiff(beforeVal, afterVal, nextSegs, ops);
+      if (beforeVal !== undefined) collectDiff(beforeVal, afterVal, segs, ops);
     }
+    segs.pop();
   }
 }
 
@@ -144,15 +147,23 @@ function diffArrays(
   for (let i = 0; i < minLen; i++) {
     const b = before[i];
     const a = after[i];
-    if (b !== undefined && a !== undefined) collectDiff(b, a, [...segs, String(i)], ops);
+    if (b !== undefined && a !== undefined) {
+      segs.push(String(i));
+      collectDiff(b, a, segs, ops);
+      segs.pop();
+    }
   }
   for (let i = before.length - 1; i >= after.length; i--) {
-    ops.push({ op: "remove", path: formatPointer([...segs, String(i)]) });
+    segs.push(String(i));
+    ops.push({ op: "remove", path: formatPointer(segs) });
+    segs.pop();
   }
   for (let i = before.length; i < after.length; i++) {
     const a = after[i];
     if (a !== undefined) {
-      ops.push({ op: "add", path: formatPointer([...segs, String(i)]), value: cloneJson(a) });
+      segs.push(String(i));
+      ops.push({ op: "add", path: formatPointer(segs), value: cloneJson(a) });
+      segs.pop();
     }
   }
 }

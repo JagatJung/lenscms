@@ -1,5 +1,6 @@
-import { transformForward } from "./doc-transformer.js";
-import { translatePatchForward } from "./patch-translator.js";
+import { compileLens } from "./compiler.js";
+import { transformForwardCompiled } from "./doc-transformer.js";
+import { translatePatchForwardCompiled } from "./patch-translator.js";
 import type { JsonObject, JsonPatchOp, LensStep } from "./types.js";
 
 export interface DepthBenchmarkResult {
@@ -44,25 +45,31 @@ function generateSyntheticDocs(count: number): JsonObject[] {
   return docs;
 }
 
+const nowMs = (): number => {
+  const perf = (globalThis as { performance?: { now?: () => number } }).performance;
+  return typeof perf?.now === "function" ? perf.now() : Date.now();
+};
+
 function benchmarkDepth(
   docs: readonly JsonObject[],
   pipeline: readonly LensStep[],
   depth: number
 ): DepthBenchmarkResult {
+  const compiled = compileLens(pipeline);
   const patchOps: JsonPatchOp[] = [{ op: "replace", path: "/headline", value: "Benchmarked" }];
-  const patchIterations = 1000;
-  const pStart = Date.now();
+  const patchIterations = 10000;
+  const pStart = nowMs();
   for (let i = 0; i < patchIterations; i++) {
-    translatePatchForward(patchOps, pipeline);
+    translatePatchForwardCompiled(patchOps, compiled);
   }
-  const pElapsedMs = Date.now() - pStart;
+  const pElapsedMs = nowMs() - pStart;
   const patchLatencyUs = Math.round(((pElapsedMs * 1000) / patchIterations) * 100) / 100;
 
-  const dStart = Date.now();
+  const dStart = nowMs();
   for (const doc of docs) {
-    transformForward(doc, pipeline);
+    transformForwardCompiled(doc, compiled);
   }
-  const dElapsedMs = Math.max(Date.now() - dStart, 1);
+  const dElapsedMs = Math.max(nowMs() - dStart, 0.01);
   const docsPerSec = Math.round((docs.length / dElapsedMs) * 1000);
 
   return {

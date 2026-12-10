@@ -30,11 +30,17 @@ export function translateScalarToArrayOps(
   rawPath: string
 ): JsonPatchOp[] {
   const ptr = normalizePointer(rawPath);
+  const rewriteFrom = (p: string): string =>
+    p === ptr || p.startsWith(ptr + "/") ? rewritePointerPrefix(p, ptr, `${ptr}/0`) : p;
   return ops.map((op) => {
     if (op.path === ptr) {
       if (op.op === "replace") return { op: "replace", path: `${ptr}/0`, value: op.value };
       if (op.op === "add") return { op: "add", path: ptr, value: [op.value] };
       if (op.op === "remove") return { op: "remove", path: `${ptr}/0` };
+      return { ...op, from: rewriteFrom(op.from), path: `${ptr}/0` };
+    }
+    if (op.op === "move" || op.op === "copy") {
+      return { ...op, from: rewriteFrom(op.from), path: rewriteFrom(op.path) };
     }
     if (op.path.startsWith(ptr + "/")) {
       return { ...op, path: rewritePointerPrefix(op.path, ptr, `${ptr}/0`) };

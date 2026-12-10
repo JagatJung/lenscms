@@ -26,7 +26,11 @@ export const removeLens: PrimitiveLens<RemoveStep> = {
 
   translatePatchForward(ops, step): JsonPatchOp[] {
     const ptr = normalizePointer(step.path);
-    return ops.filter((op) => !isPathOrDescendant(op.path, ptr));
+    return ops.filter(
+      (op) =>
+        !isPathOrDescendant(op.path, ptr) &&
+        !((op.op === "move" || op.op === "copy") && isPathOrDescendant(op.from, ptr))
+    );
   },
 
   translatePatchBackward(ops): JsonPatchOp[] {

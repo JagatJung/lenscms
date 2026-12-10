@@ -9,14 +9,14 @@ import {
 } from "./patch-helpers.js";
 
 export const hoistLens: PrimitiveLens<HoistStep> = {
-  transformForward(doc, step) {
+  transformForward(doc, step, baseDoc) {
     const fieldPtr = normalizePointer(step.field);
     const containerPtr = normalizePointer(step.container);
     const targetPtr = joinContainerField(step.container, step.field);
     const val = getAtPointer(doc, targetPtr);
     if (val === undefined) return cloneJson(doc);
     const moved = setAtPointer(deleteAtPointer(doc, targetPtr), fieldPtr, val);
-    return cleanupEmptyContainer(moved, containerPtr);
+    return cleanupEmptyContainer(moved, containerPtr, baseDoc);
   },
 
   transformBackward(doc, step) {

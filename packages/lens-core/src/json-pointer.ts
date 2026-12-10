@@ -41,8 +41,10 @@ export function cloneJson<T extends JsonValue>(val: T): T {
   return out as T;
 }
 
-export function getAtPointer(doc: JsonValue, pointer: string): JsonValue | undefined {
-  const segments = parsePointer(pointer);
+export function getAtSegments(
+  doc: JsonValue,
+  segments: readonly string[]
+): JsonValue | undefined {
   let cur: JsonValue | undefined = doc;
   for (const seg of segments) {
     if (isJsonArray(cur)) {
@@ -57,6 +59,10 @@ export function getAtPointer(doc: JsonValue, pointer: string): JsonValue | undef
     }
   }
   return cur;
+}
+
+export function getAtPointer(doc: JsonValue, pointer: string): JsonValue | undefined {
+  return getAtSegments(doc, parsePointer(pointer));
 }
 
 export function hasPointer(doc: JsonValue, pointer: string): boolean {

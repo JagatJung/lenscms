@@ -22,7 +22,7 @@ function getPropAndReq(
   return { prop: cur, required };
 }
 
-function setPropAndReq(
+function setPropAndReqMut(
   root: JSONSchema7,
   rawPath: string,
   prop: JSONSchema7,
@@ -30,8 +30,7 @@ function setPropAndReq(
 ): JSONSchema7 {
   const segs = parsePointer(normalizePointer(rawPath));
   if (segs.length === 0) return cloneSchema(prop);
-  const next = cloneSchema(root);
-  let cur = next;
+  let cur = root;
   for (let i = 0; i < segs.length - 1; i++) {
     const seg = segs[i];
     if (seg === undefined) continue;
@@ -40,36 +39,35 @@ function setPropAndReq(
     cur = cur.properties[seg] as JSONSchema7;
   }
   const last = segs[segs.length - 1];
-  if (last === undefined) return next;
+  if (last === undefined) return root;
   cur.properties ??= {};
-  cur.properties[last] = cloneSchema(prop);
+  cur.properties[last] = prop;
   const req = new Set(cur.required ?? []);
   if (required) req.add(last);
   else req.delete(last);
   if (req.size > 0) cur.required = [...req];
   else delete cur.required;
-  return next;
+  return root;
 }
 
-function deleteProp(root: JSONSchema7, rawPath: string): JSONSchema7 {
+function deletePropMut(root: JSONSchema7, rawPath: string): JSONSchema7 {
   const segs = parsePointer(normalizePointer(rawPath));
   if (segs.length === 0) return root;
-  const next = cloneSchema(root);
-  let cur: JSONSchema7 | undefined = next;
+  let cur: JSONSchema7 | undefined = root;
   for (let i = 0; i < segs.length - 1; i++) {
     const seg = segs[i];
-    if (!cur?.properties || seg === undefined) return next;
+    if (!cur?.properties || seg === undefined) return root;
     cur = cur.properties[seg];
   }
   const last = segs[segs.length - 1];
-  if (!cur?.properties || last === undefined) return next;
+  if (!cur?.properties || last === undefined) return root;
   delete cur.properties[last];
   if (cur.required) {
     const filtered = cur.required.filter((r) => r !== last);
     if (filtered.length > 0) cur.required = filtered;
     else delete cur.required;
   }
-  return next;
+  return root;
 }
 
 function inferSchemaFromValue(val: JsonValue): JSONSchema7 {
@@ -101,37 +99,37 @@ function inferTypeFromValues(vals: readonly JsonValue[]): JSONSchema7Type | unde
   return undefined;
 }
 
-function moveSchemaProp(root: JSONSchema7, from: string, to: string): JSONSchema7 {
+function moveSchemaPropMut(root: JSONSchema7, from: string, to: string): JSONSchema7 {
   const { prop, required } = getPropAndReq(root, from);
   if (!prop) return root;
-  return setPropAndReq(deleteProp(root, from), to, prop, required);
+  return setPropAndReqMut(deletePropMut(root, from), to, prop, required);
 }
 
-function applySchemaStep(schema: JSONSchema7, step: LensStep): JSONSchema7 {
+function applySchemaStepMut(schema: JSONSchema7, step: LensStep): JSONSchema7 {
   switch (step.kind) {
     case "rename":
-      return moveSchemaProp(schema, step.from, step.to);
+      return moveSchemaPropMut(schema, step.from, step.to);
     case "add":
-      return setPropAndReq(schema, step.path, inferSchemaFromValue(step.defaultValue), false);
+      return setPropAndReqMut(schema, step.path, inferSchemaFromValue(step.defaultValue), false);
     case "remove":
-      return deleteProp(schema, step.path);
+      return deletePropMut(schema, step.path);
     case "plunge":
-      return moveSchemaProp(schema, step.field, joinContainerField(step.container, step.field));
+      return moveSchemaPropMut(schema, step.field, joinContainerField(step.container, step.field));
     case "hoist": {
       const target = joinContainerField(step.container, step.field);
-      const moved = moveSchemaProp(schema, target, step.field);
+      const moved = moveSchemaPropMut(schema, target, step.field);
       const containerInfo = getPropAndReq(moved, step.container);
       const isEmpty = containerInfo.prop?.properties && Object.keys(containerInfo.prop.properties).length === 0;
-      return isEmpty ? deleteProp(moved, step.container) : moved;
+      return isEmpty ? deletePropMut(moved, step.container) : moved;
     }
     case "wrap": {
       const { prop, required } = getPropAndReq(schema, step.path);
-      return prop ? setPropAndReq(schema, step.path, { type: "array", items: prop }, required) : schema;
+      return prop ? setPropAndReqMut(schema, step.path, { type: "array", items: prop }, required) : schema;
     }
     case "unwrap": {
       const { prop, required } = getPropAndReq(schema, step.path);
       return prop?.type === "array" && prop.items
-        ? setPropAndReq(schema, step.path, prop.items, required)
+        ? setPropAndReqMut(schema, step.path, prop.items, required)
         : schema;
     }
     case "convert": {
@@ -142,7 +140,7 @@ function applySchemaStep(schema: JSONSchema7, step: LensStep): JSONSchema7 {
       const inferred = inferTypeFromValues(mappedVals);
       if (inferred) nextProp.type = inferred;
       if (prop.enum || mappedVals.length > 0) nextProp.enum = cloneJson(mappedVals);
-      return setPropAndReq(schema, step.path, nextProp, required);
+      return setPropAndReqMut(schema, step.path, nextProp, required);
     }
   }
 }
@@ -150,7 +148,7 @@ function applySchemaStep(schema: JSONSchema7, step: LensStep): JSONSchema7 {
 export function evolveSchema(v1Schema: JSONSchema7, steps: readonly LensStep[]): JSONSchema7 {
   let current = cloneSchema(v1Schema);
   for (const step of steps) {
-    current = applySchemaStep(current, step);
+    current = applySchemaStepMut(current, step);
   }
   return current;
 }
